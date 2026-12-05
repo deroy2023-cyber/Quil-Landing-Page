@@ -1,0 +1,329 @@
+/* ───────── "How it works" step scenes ─────────
+ * Every scene is a fixed 1.22:1 canvas sized in cqw, so it scales as one piece.
+ * Base styles are the resting state (shown with reduced motion); the keyframes
+ * only run while the step is active and the section is on screen. */
+
+/* stage: dot paper and a soft glow that changes colour with the step (under the shader) */
+@property --glow { syntax: "<color>"; inherits: false; initial-value: rgb(237 231 220 / 0.07); }
+.steps-visual {
+  --glow: rgb(237 231 220 / 0.07);
+  background-color: var(--bg-2);
+  background-image:
+    radial-gradient(70% 62% at 50% 46%, var(--glow), transparent 72%),
+    radial-gradient(rgb(240 232 220 / 0.07) 1px, transparent 1.2px);
+  background-size: 100% 100%, 20px 20px;
+  transition: --glow 1200ms var(--ease-soft);
+}
+.steps-visual[data-step="0"] { --glow: rgb(237 231 220 / 0.075); }  /* your design: cream */
+.steps-visual[data-step="1"] { --glow: rgb(143 179 154 / 0.11); }   /* the call: sage */
+.steps-visual[data-step="2"] { --glow: rgb(210 174 120 / 0.1); }    /* review: gold */
+.steps-visual[data-step="3"] { --glow: rgb(250 246 238 / 0.1); }    /* print: paper white */
+
+.steps-stage { position: absolute; inset: 0; }
+.steps-art { position: absolute; inset: 0; }
+.tick { color: var(--tint-sage); margin-right: 6px; }
+
+.scene {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: min(100%, calc(84vh * 1.22)); aspect-ratio: 1.22; container-type: inline-size;
+}
+.scene-tag { margin-bottom: 1cqw; font: 400 max(10px, 1.15cqw)/1.2 var(--mono); letter-spacing: 0.08em; color: var(--muted); }
+.scene-note { position: absolute; font-size: max(12px, 1.55cqw); color: var(--ink); white-space: nowrap; text-shadow: 0 1px 12px rgb(0 0 0 / 0.6); }
+
+/* ───────── workbench: one document carries all four steps ─────────
+ * Mostly still. Each step makes one precise change to the same page,
+ * with short transitions only where something actually happens. */
+
+.workbench {
+  /* scene curves: soft starts and long settles, nothing snaps */
+  --sc-out: cubic-bezier(0.25, 0.1, 0.1, 1);
+  --sc-io: cubic-bezier(0.6, 0, 0.2, 1);
+  --sc-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --paper: #f3eee4; --brand: #2d3d6b; --rule: #d8d0c1; --panel: rgb(15 14 13 / 0.86); }
+
+/* captions and status under the page */
+.work-caption { position: absolute; left: 33cqw; top: 60.5cqw; width: 34cqw; display: flex; align-items: center; gap: 1.2cqw; font: 400 max(10px, 1.15cqw)/1 var(--mono); letter-spacing: 0.08em; color: var(--ink-2); }
+.work-caption-rule { flex: 1; height: 1px; background: var(--line-2); transform-origin: left; }
+.work-status {
+  position: absolute; left: 50cqw; top: 66cqw; translate: -50% 0; display: inline-flex; align-items: center; gap: 1cqw;
+  padding: 0.9cqw 1.6cqw; border-radius: 99px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: max(11px, 1.35cqw); color: var(--ink); white-space: nowrap;
+}
+.work-status-dot { width: 0.8cqw; height: 0.8cqw; border-radius: 50%; background: var(--tint-sage); box-shadow: 0 0 0 0.35cqw rgb(143 179 154 / 0.2); }
+
+
+/* ───────── motion (only while the step is active and on screen) ───────── */
+@keyframes wb-in { from { opacity: 0; transform: translate3d(0, 1.4cqw, 0); } }
+@keyframes wb-draw { from { transform: scaleX(0); } }
+@keyframes wb-ring { from { box-shadow: inset 0 0 0 0.25cqw rgb(210 174 120 / 0); } }
+@keyframes wb-pick { from { color: var(--ink-2); background: rgb(240 232 220 / 0.09); box-shadow: 0 0 0 0 rgb(210 174 120 / 0); } }
+@keyframes wb-fill { 0% { opacity: 0; background-color: rgb(210 174 120 / 0); } 40% { opacity: 1; background-color: rgb(210 174 120 / 0.75); } }
+@keyframes wb-pop { from { opacity: 0; transform: scale(0.85); } }
+@keyframes wb-sheen { 0% { opacity: 0; transform: translateY(-100%); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(340%); } }
+@keyframes wb-settle { from { opacity: 0; transform: translate3d(0, -2.4cqw, 0) scale(0.985); } }
+
+
+/* 3 · Review: a terminal where Quil asks and the user answers. Quil's lines ease in, the user's answers type out.
+ * Step length 9.6s (page.tsx). */
+.cli {
+  position: absolute; left: 18cqw; top: 41cqw; translate: 0 -50%; width: 64cqw; overflow: hidden; border-radius: 1.4cqw;
+  /* glass without backdrop-filter (a live blur over the animated shader was too slow): a semi-opaque tint that lets
+   * the stage colour through, a diagonal reflection (::before), a hairline rim and a top highlight */
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.03) 40%, rgb(255 255 255 / 0.06)),
+    rgb(20 18 16 / 0.74);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 3cqw 6cqw -2cqw rgb(0 0 0 / 0.55);
+}
+.cli::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.06) 42%, transparent 55%);
+}
+.cli-bar { position: relative; display: flex; align-items: center; gap: 0.7cqw; padding: 1.25cqw 1.5cqw; background: rgb(255 255 255 / 0.04); border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+.cli-bar i { width: 1.05cqw; height: 1.05cqw; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+.cli-bar i:nth-child(1) { background: #ff5f57; }
+.cli-bar i:nth-child(2) { background: #febc2e; }
+.cli-bar i:nth-child(3) { background: #28c840; }
+.cli-bar span { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; font: 500 max(9px, 1.05cqw)/1 var(--sans); color: rgb(240 232 220 / 0.55); }
+.cli-body { display: grid; gap: 0.95cqw; padding: 2.2cqw 2.4cqw 2.4cqw; font: 400 max(10px, 1.38cqw)/1.4 var(--mono); }
+.cli-line { display: flex; gap: 1.1cqw; color: rgb(240 232 220 / 0.88); white-space: nowrap; }
+.cli-who { flex: none; width: 1.4cqw; color: var(--muted); }
+.cli-quil .cli-who { color: var(--gold-2); }
+.cli-sub { padding-left: 2.5cqw; color: rgb(240 232 220 / 0.78); }
+.cli-sub .cli-who { display: none; }
+.cli-you { margin: 0.2cqw -1cqw; padding: 0.55cqw 1cqw; border-radius: 0.6cqw; background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06); color: var(--ink); }
+.cli-you .cli-who { color: var(--ink-2); }
+.cli-cmd .cli-who { color: var(--ink-2); }
+.cli-ok, .cli-ok .cli-who { color: var(--tint-sage); }
+.cli-type { display: inline-block; overflow: hidden; vertical-align: bottom; width: calc(var(--n) * 1ch); }
+.cli-caret { display: inline-block; width: 0.75cqw; height: 1.6cqw; align-self: center; background: var(--ink); opacity: 0.8; }
+
+@keyframes cli-in { from { opacity: 0; transform: translate3d(0, 0.8cqw, 0); } }
+/* the hold at the end keeps the typed text at full width when the animation finishes: a one-step (single character) type ended blank without it */
+@keyframes cli-type { from { width: 0; } 92%, to { width: calc(var(--n) * 1ch); } }
+@keyframes cli-show { from { opacity: 0; } }
+@keyframes cli-blink { 0%, 49% { opacity: 0.8; } 50%, 100% { opacity: 0; } }
+
+.is-running .is-active .scene-review .cli { animation: wb-in 1000ms var(--sc-out) both; }
+.is-running .is-active :is(.scene-review, .scene-print) :is(.cli-quil, .cli-sub, .cli-ok) { animation: cli-in 700ms var(--sc-out) var(--t) both; }
+.is-running .is-active :is(.scene-review, .scene-print) :is(.cli-you, .cli-cmd) { animation: cli-show 200ms linear var(--t) both; }
+.is-running .is-active :is(.scene-review, .scene-print) .cli-type { animation: cli-type calc(var(--n) * 55ms + 120ms) steps(var(--n), end) calc(var(--t) + 200ms) both; }
+.is-running .is-active .scene-review .cli-caret { animation: cli-blink 1000ms steps(1, end) var(--t) infinite; }
+
+/* 4 · Print: the finished page settles, a single sheen passes, it's ready */
+/* 4 · Print: the step-3 terminal, in the same place, gets "generate the PDF"; a bar fills; the terminal clears
+ * and the step-1 template stack rises where it was, filled with Acme's details, fans once (the details glint
+ * gold) and settles. Resting state = the filled stack. Step length 10.4s (page.tsx). */
+.scene-print .cli { top: 36cqw; opacity: 0; visibility: hidden; }
+.scene-print .cli-line:first-child { opacity: 0.45; }
+.cli-progress { align-items: center; }
+.cli-bar-track { display: block; width: 26cqw; height: 0.7cqw; border-radius: 99px; background: rgb(255 255 255 / 0.08); overflow: hidden; }
+.cli-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--gold-2); transform-origin: left; }
+.scene-print .pt-stack { left: 35cqw; top: 15cqw; }
+.pt-launch { margin-top: 0.8cqw; font: 400 0.95cqw/1.2 var(--mono); }
+.pt-fill { border-radius: 0.2cqw; }
+
+@keyframes pr-term {
+  0% { opacity: 0; visibility: visible; transform: translate3d(0, 1.4cqw, 0); }
+  15% { opacity: 1; transform: none; }
+  84% { opacity: 1; transform: none; }
+  100% { opacity: 0; visibility: hidden; transform: translate3d(0, -2cqw, 0) scale(0.96); }
+}
+@keyframes pr-glint {
+  0%, 100% { background: rgb(210 174 120 / 0); box-shadow: 0 0 0 0 rgb(210 174 120 / 0); }
+  30%, 62% { background: rgb(222 188 132); box-shadow: 0 0 0 0.25cqw rgb(222 188 132), 0 0 1.6cqw rgb(210 174 120 / 0.6); color: #1c1a17; }
+}
+
+.is-running .is-active .scene-print .cli { animation: pr-term 5600ms var(--sc-out) both; }
+.is-running .is-active .scene-print .cli-bar-fill { animation: wb-draw 1500ms var(--sc-io) 2500ms both; }
+.is-running .is-active .scene-print .pt-page { animation: pt-fan 4000ms var(--sc-io) 5000ms both; }
+.is-running .is-active .scene-print .pt-p2 { animation-delay: 5090ms; }
+.is-running .is-active .scene-print .pt-p3 { animation-delay: 5180ms; }
+.is-running .is-active .scene-print .pt-p4 { animation-delay: 5270ms; }
+/* sparkles: a short "new thing!" pop as the new stack appears; hidden at rest */
+.pr-sparks { position: absolute; inset: 0; pointer-events: none; }
+.pr-spark { position: absolute; translate: -50% -50%; opacity: 0; fill: #fbf6ec; filter: drop-shadow(0 0 0.5cqw rgb(255 248 235 / 0.8)); }
+.pr-spark.is-gold { fill: var(--gold-2); filter: drop-shadow(0 0 0.6cqw rgb(222 188 132 / 0.85)); }
+@keyframes pr-spark {
+  0% { opacity: 0; transform: scale(0) rotate(-45deg); }
+  30% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+  50% { transform: scale(0.85) rotate(8deg); }
+  65% { opacity: 1; transform: scale(1) rotate(12deg); }
+  100% { opacity: 0; transform: scale(0.3) rotate(40deg); }
+}
+.is-running .is-active .scene-print .pr-spark { animation: pr-spark 1400ms var(--sc-out) calc(5300ms + var(--d)) both; }
+.is-running .is-active .scene-print .pt-fill { animation: pr-glint 2200ms var(--sc-soft) 5900ms both; }
+
+
+
+/* ───────── step 1: a proposal template plugs into Quil ─────────
+ * Left: the studio's own 4-page template in its house style.
+ * Right: a Quil node. A wire draws port to port, then Quil reads "Connected". */
+.pt-stack { --studio: #1f3fc6; }
+.pt-stack { position: absolute; left: 8cqw; top: 17cqw; width: 26cqw; height: 35cqw; }
+.scene-call .pt-stack { left: 36.2cqw; top: 52.6cqw; transform: scale(0.65); transform-origin: 0 0; }
+.pt-page {
+  position: absolute; inset: 0; overflow: hidden; padding: 1.8cqw; border-radius: 0.35cqw;
+  background: #fbfaf7; color: var(--studio); box-shadow: 0 1.6cqw 3.4cqw -1.4cqw rgb(0 0 0 / 0.65), 0 0 0 1px rgb(0 0 0 / 0.05);
+  font-family: var(--sans); transform: translate(var(--rx), var(--ry)) rotate(var(--rr)); transform-origin: 50% 100%;
+}
+.pt-p4 { --rx: 4.2cqw; --ry: -2.6cqw; --rr: 5deg; --fx: 15cqw; --fy: -3cqw; --fr: 11deg; }
+.pt-p3 { --rx: 2.8cqw; --ry: -1.7cqw; --rr: 3deg; --fx: 10cqw; --fy: -2cqw; --fr: 7deg; }
+.pt-p2 { --rx: 1.4cqw; --ry: -0.8cqw; --rr: 1.4deg; --fx: 5cqw; --fy: -1cqw; --fr: 3deg; }
+.pt-p1 { --rx: 0cqw; --ry: 0cqw; --rr: 0deg; --fx: -1cqw; --fy: 0cqw; --fr: -2deg; }
+.pt-h { font-size: 1.55cqw; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; text-transform: uppercase; }
+
+/* cover */
+.pt-p1 { display: flex; flex-direction: column; background: var(--studio); color: #fff; }
+.pt-studio { display: flex; gap: 0.8cqw; font-size: 0.72cqw; line-height: 1.2; opacity: 0.9; }
+.pt-mark { width: 1.6cqw; height: 1.6cqw; flex: none; background: conic-gradient(#fff 0 25%, transparent 0 50%, #fff 0 75%, transparent 0); border-radius: 0.2cqw; }
+.pt-title { margin-top: 3.4cqw; font-size: 3.3cqw; font-weight: 500; line-height: 0.95; letter-spacing: -0.04em; }
+.pt-sub { margin-top: 1cqw; font-size: 1.1cqw; line-height: 1.25; opacity: 0.85; }
+.pt-arrow { position: absolute; right: 1.6cqw; bottom: 1.6cqw; width: 10cqw; height: 10cqw; fill: none; stroke: #fff; stroke-width: 4.4; stroke-linecap: square; }
+.pt-foot { margin-top: auto; font-size: 0.7cqw; opacity: 0.7; }
+
+/* scope */
+.pt-p2 { display: flex; flex-direction: column; padding: 0; }
+.pt-p2-top { display: flex; gap: 1.4cqw; padding: 1.8cqw 1.8cqw 1.4cqw; }
+.pt-down { width: 2.4cqw; height: 5.4cqw; flex: none; fill: none; stroke: var(--studio); stroke-width: 2.6; }
+.pt-row { display: flex; align-items: center; gap: 1.6cqw; padding: 1.1cqw 1.8cqw; border-top: 1px solid rgb(31 63 198 / 0.35); }
+.pt-row b { font-size: 3.4cqw; font-weight: 300; line-height: 1; letter-spacing: -0.04em; color: transparent; -webkit-text-stroke: 0.09cqw var(--studio); }
+.pt-row span { font: 400 0.95cqw/1.2 var(--mono); }
+
+/* timeline */
+.pt-grid { position: absolute; left: 1.8cqw; right: 1.8cqw; bottom: 1.8cqw; height: 14cqw; display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--studio); border-left: 1px solid var(--studio); }
+.pt-grid span { border-right: 1px solid var(--studio); border-bottom: 1px solid var(--studio); }
+.pt-bars { position: absolute; left: 1.8cqw; right: 1.8cqw; top: 6.5cqw; display: grid; gap: 1cqw; }
+.pt-bars span { height: 1.2cqw; margin-left: calc(var(--a) * 16.66%); width: calc(var(--b) * 16.66%); background: var(--studio); }
+
+/* investment */
+.pt-p4 { display: grid; grid-template-columns: 30% 1fr; padding: 0; }
+.pt-side { display: flex; flex-direction: column; justify-content: space-around; align-items: center; background: var(--studio); }
+.pt-side svg { width: 3.4cqw; height: 3.4cqw; fill: none; stroke: #fff; stroke-width: 1.4; }
+.pt-body { display: flex; flex-direction: column; gap: 1.2cqw; padding: 1.8cqw 1.6cqw; }
+.pt-rule { height: 0.45cqw; background: rgb(31 63 198 / 0.22); }
+.pt-short { width: 60%; }
+.pt-total { display: flex; justify-content: space-between; margin-top: auto; padding-top: 0.8cqw; border-top: 1px solid var(--studio); font: 500 0.95cqw/1 var(--mono); }
+
+/* ports + wire */
+.pt-port { position: absolute; z-index: 2; width: 1.5cqw; height: 1.5cqw; border-radius: 50%; background: #121110; box-shadow: 0 0 0 0.28cqw #f3eee4; }
+.pt-port-out { right: -6.75cqw; top: 16.75cqw; }
+.pt-port-in { left: -0.75cqw; top: 3.45cqw; }
+.pt-port-call, .pt-port-tpl { left: -0.75cqw; }
+.pt-port-call { top: 5.8cqw; }
+.pt-port-tpl { top: 8.35cqw; }
+.pt-wire { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* one solid strand: the dash trick below only reveals it while drawing, it is never dotted */
+.pt-wire path { fill: none; stroke: #f6f1e6; stroke-width: 0.42; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 0; filter: drop-shadow(0 0 0.6px rgb(246 241 230 / 0.9)) drop-shadow(0 0.4px 1.2px rgb(0 0 0 / 0.6)); }
+
+/* Quil node, after the reference: a light card with a header and key/value rows */
+.pt-node {
+  position: absolute; left: 63cqw; top: 35cqw; width: 28cqw; padding: 0.4cqw 0 0.8cqw; border-radius: 1.2cqw;
+  background: #f6f3ec; color: #1c1a17; box-shadow: 0 2cqw 4cqw -2cqw rgb(0 0 0 / 0.65);
+  font-size: max(10px, 1.2cqw);
+}
+.pt-node::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 0.22cqw var(--gold-2); }
+.pt-node-head { display: flex; align-items: center; gap: 0.9cqw; padding: 1cqw 1.4cqw 1.1cqw; border-bottom: 1px solid rgb(0 0 0 / 0.08); font-weight: 600; }
+.pt-node-logo { width: 2.4cqw; height: 2.4cqw; border-radius: 0.5cqw; }
+.pt-node-more { margin-left: auto; color: #9b9387; letter-spacing: 0.1em; }
+.pt-node-row { display: flex; justify-content: space-between; gap: 1cqw; padding: 0.75cqw 1.4cqw 0; color: #8a8173; }
+.pt-node-row span:last-child { color: #1c1a17; font-family: var(--mono); font-size: 0.92em; }
+.pt-state { display: grid; }
+.pt-state > span { grid-area: 1 / 1; text-align: right; }
+.pt-wait { opacity: 0; color: #9b9387; }
+.pt-ok { color: #3f7d55 !important; }
+.scene-design .work-status { top: 66cqw; }
+
+@keyframes pt-fan {
+  0% { opacity: 0; transform: translate(var(--rx), calc(var(--ry) + 2cqw)) rotate(var(--rr)); }
+  12% { opacity: 1; transform: translate(var(--rx), var(--ry)) rotate(var(--rr)); }
+  30%, 48% { transform: translate(var(--fx), var(--fy)) rotate(var(--fr)); }
+  70%, 100% { transform: translate(var(--rx), var(--ry)) rotate(var(--rr)); }
+}
+@keyframes pt-wire { 0% { stroke-dashoffset: 1; opacity: 0; } 3% { opacity: 1; } 100% { stroke-dashoffset: 0; } }
+@keyframes sc-bump { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.07); } }
+@keyframes pt-hold { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 0.3s node eases in · 0–4.2s the stack fans and settles · 4.5s ports · 4.8–6.4s the wire glides across
+ * 6.4s Quil connects · 7.1s status. Step length 9.6s (page.tsx). */
+.is-running .is-active .scene-design .pt-page { animation: pt-fan 3400ms var(--sc-io) both; }
+.is-running .is-active .scene-design .pt-p2 { animation-delay: 90ms; }
+.is-running .is-active .scene-design .pt-p3 { animation-delay: 180ms; }
+.is-running .is-active .scene-design .pt-p4 { animation-delay: 270ms; }
+.is-running .is-active .scene-design .pt-node { animation: wb-in 1100ms var(--sc-out) 300ms both; }
+.is-running .is-active .scene-design .pt-port { animation: wb-pop 700ms var(--sc-out) 2500ms both; }
+.is-running .is-active .scene-design .pt-wire-tpl { animation: pt-wire 1300ms var(--sc-io) 2750ms both; }
+.is-running .is-active .scene-design .pt-node::after { animation: wb-ring 1000ms var(--sc-soft) 4000ms both; }
+.is-running .is-active .scene-design .pt-wait { animation: pt-hold 4100ms linear both; }
+.is-running .is-active .scene-design .pt-ok { animation: wb-pop 700ms var(--sc-out) 4100ms both; }
+.is-running .is-active .scene-design .pt-node-logo { animation: sc-bump 1000ms var(--sc-soft) 4000ms both; }
+.is-running .is-active .scene-design .work-status { animation: wb-in 1000ms var(--sc-out) 4700ms both; }
+
+/* ───────── step 2: a call becomes transcript.md, which plugs into Quil ─────────
+ * A diamond about the centre: the call mid-left, transcript.md top-middle (on screen from the start), the template
+ * stack bottom-middle in the same column, Quil mid-right. Two mirror-image wires join the column to Quil. */
+.tw-call { position: absolute; left: 4cqw; top: 38cqw; display: flex; align-items: center; gap: 2.2cqw; }
+.tw-phone { position: relative; display: grid; place-items: center; width: 5cqw; height: 5cqw; border-radius: 50%; background: var(--tint-sage); }
+.tw-phone svg { width: 2.4cqw; height: 2.4cqw; fill: #14201a; }
+.tw-phone::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 0.5cqw rgb(143 179 154 / 0.35); opacity: 0; }
+.tw-wave { display: flex; align-items: center; gap: 0.55cqw; height: 6cqw; }
+.tw-wave i { width: 0.55cqw; height: 100%; border-radius: 99px; background: var(--ink); transform: scaleY(calc(var(--h) * 0.3)); }
+
+.tw-transcript { position: absolute; left: 35cqw; top: 8cqw; width: 22cqw; height: 20cqw; }
+.tw-frame { position: absolute; inset: 0; border-radius: 1cqw; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2), 0 2cqw 4cqw -2cqw rgb(0 0 0 / 0.6); }
+.tw-head { position: absolute; left: 1.4cqw; right: 1.4cqw; top: 1.4cqw; display: flex; justify-content: space-between; padding-bottom: 1cqw; border-bottom: 1px solid var(--line); font: 400 max(9px, 1.05cqw)/1 var(--mono); color: var(--muted); }
+.tw-lines { position: absolute; left: 1.4cqw; top: 5cqw; display: grid; gap: 1cqw; }
+.tw-row { display: flex; gap: 0.5cqw; }
+.tw-word { display: inline-block; padding: 0.45cqw 0.55cqw; border-radius: 0.4cqw; font: 400 max(8px, 1.1cqw)/1 var(--mono); color: var(--ink); background: rgb(240 232 220 / 0.08); white-space: nowrap; }
+.tw-word.is-key { color: #1b1712; background: var(--gold-2); }
+.tw-port { right: -0.75cqw; top: 9.25cqw; }
+.scene-call .pt-node { left: 66cqw; top: 33.2cqw; }
+.scene-call .pt-none { opacity: 0; }
+
+@keyframes tw-talk { to { transform: scaleY(var(--h)); } }
+@keyframes tw-ringing { 0%, 100% { rotate: 0deg; } 15%, 45% { rotate: -14deg; } 30%, 60% { rotate: 14deg; } 75% { rotate: 0deg; } }
+@keyframes tw-speak { 0% { opacity: 0; transform: scale(1); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes tw-emit {
+  0% { opacity: 0; transform: translate(var(--ox), var(--oy)) scale(0.6); }
+  30% { opacity: 1; }
+  70% { opacity: 1; transform: translate(var(--sx), var(--sy)) rotate(var(--sr)); }
+  100% { opacity: 1; transform: translate(calc(var(--sx) + 0.5cqw), calc(var(--sy) - 0.4cqw)) rotate(calc(var(--sr) * 0.6)); }
+}
+@keyframes tw-arrange { from { transform: translate(calc(var(--sx) + 0.5cqw), calc(var(--sy) - 0.4cqw)) rotate(calc(var(--sr) * 0.6)); } to { transform: none; } }
+@keyframes tw-ring {
+  0% { box-shadow: inset 0 0 0 0.22cqw var(--gold-2), 0 0 0 0 rgb(210 174 120 / 0.6); }
+  100% { box-shadow: inset 0 0 0 0.22cqw var(--gold-2), 0 0 0 1.8cqw rgb(210 174 120 / 0); }
+}
+
+/* 0.2s the call and an empty transcript.md ease in · 0.8–4.4s words travel from the call up into transcript.md and land loosely
+ * 4.5s they glide into lines · 5.9s key details warm to gold · 6.7s ports · 7.0–8.4s the wire glides to Quil
+ * 8.4s Quil takes the call. Step length 10s (page.tsx). */
+.is-running .is-active .scene-call .tw-call { animation: wb-in 1100ms var(--sc-out) both; }
+.is-running .is-active .scene-call .tw-frame { animation: wb-in 1100ms var(--sc-out) 200ms both; }
+.is-running .is-active .scene-call .tw-phone svg { animation: tw-ringing 1100ms var(--sc-io) 300ms both; }
+.is-running .is-active .scene-call .tw-phone::after { animation: tw-speak 1400ms var(--sc-out) 600ms 3; }
+.is-running .is-active .scene-call .tw-wave i { animation: tw-talk 620ms var(--sc-io) calc(600ms + var(--w)) 6 alternate; }
+.is-running .is-active .scene-call .tw-word { animation: tw-emit 1600ms var(--sc-out) var(--d) both, tw-arrange 1200ms var(--sc-io) calc(4500ms + var(--a)) forwards; }
+.is-running .is-active .scene-call .tw-word.is-key { animation: tw-emit 1600ms var(--sc-out) var(--d) both, tw-arrange 1200ms var(--sc-io) calc(4500ms + var(--a)) forwards, wb-pick 800ms var(--sc-soft) calc(5900ms + var(--k)) both; }
+.is-running .is-active .scene-call .tw-port, .is-running .is-active .scene-call .pt-port-call { animation: wb-pop 700ms var(--sc-out) 6700ms both; }
+.is-running .is-active .scene-call .pt-wire-call { animation: pt-wire 1400ms var(--sc-io) 7000ms both; }
+.is-running .is-active .scene-call .pt-node::after { animation: tw-ring 1300ms var(--sc-out) 8350ms both; }
+.is-running .is-active .scene-call .pt-node-logo { animation: sc-bump 1000ms var(--sc-soft) 8350ms both; }
+.is-running .is-active .scene-call .pt-none { animation: pt-hold 8450ms linear both; }
+.is-running .is-active .scene-call .pt-got { animation: wb-pop 700ms var(--sc-out) 8450ms both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .steps-visual { transition: none; }
+  .scene *, .scene *::before, .scene *::after { animation: none !important; }
+}
+
+/* ───────── hero video ───────── */
+.hero-media { position: relative; margin-top: 56px; }
+.hero-media .hero-video { margin: 0; }
+.hero-video {
+  position: relative; margin: 56px 0 0; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden;
+  background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line);
+}
+.hero-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero-video.is-placeholder { display: grid; place-items: center; align-content: center; gap: 16px; background-image: radial-gradient(rgb(240 232 220 / 0.07) 1px, transparent 1.2px); background-size: 20px 20px; }
+.hero-video-play { display: grid; place-items: center; width: 76px; height: 76px; padding-left: 4px; border-radius: 50%; background: var(--ink); color: #161513; }
+.hero-video figcaption { font: 400 12px/1.4 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
