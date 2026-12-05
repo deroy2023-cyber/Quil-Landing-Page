@@ -114,7 +114,7 @@
 .step-body { display: grid; grid-template-rows: 0fr; opacity: 0; font-size: 15px; color: var(--ink-2); transition: grid-template-rows 700ms var(--ease-out), opacity 500ms var(--ease-soft), margin 700ms var(--ease-out); }
 .step-body > span { overflow: hidden; padding-left: 27px; }
 .step-tab[aria-selected="true"] .step-body { grid-template-rows: 1fr; opacity: 1; margin-top: 8px; }
-.steps-visual { position: relative; aspect-ratio: 1.22; max-height: 84vh; width: 100%; border-radius: var(--radius); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+.steps-visual { position: relative; aspect-ratio: 1.22; align-self: center; max-height: 84vh; width: 100%; border-radius: var(--radius); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
 .steps-art { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.99); filter: blur(6px); transition: opacity 600ms var(--ease-soft), transform 900ms var(--ease-out), filter 600ms var(--ease-soft); pointer-events: none; }
 .steps-art.is-active { opacity: 1; transform: none; filter: none; transition-delay: 140ms; pointer-events: auto; }
 
@@ -239,7 +239,7 @@ details[open] .faq-mark::after { transform: rotate(0deg); }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .steps { gap: 28px; }
   .steps-side { display: contents; }
-  .steps-visual { order: 1; aspect-ratio: 1.05; }
+  .steps-visual { order: 1; }
   .steps-list { order: 2; }
   .local-grid, .faq-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .local-art { aspect-ratio: 2; }
